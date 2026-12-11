@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Smart Electricity Usage Advisor</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/voice.js') }}" defer></script>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- Top Navigation Bar -->
+    <header class="topbar">
+        <div class="brand">⚡ Energy Advisor</div>
+
+        <button type="button" class="nav-toggle" id="navToggle" aria-label="Toggle menu">☰</button>
+
+       <nav class="topnav" id="topNav">
+    <a href="#dashboard">Dashboard</a>
+    <a href="#rooms">Room Management</a>
+    <a href="#appliances">Appliance Monitoring</a>
+    <a href="#live">Live Usage</a>
+    <a href="#advice">Smart Advice</a>
+    <a href="#voice">Voice Assistant</a>
+    <a href="#info">Billing Info</a>
+</nav>
+    </header>
+
+
+    <main class="main-content">
+
+        <!-- Dashboard -->
+        <section class="section page" id="dashboard">
+            <div class="welcome-banner">
+    <h2 id="greeting">Welcome to Energy Advisor</h2>
+    <p>
+        Track your electricity usage room by room, get alerts before the bill goes up,
+        and let the system switch off appliances that cross their daily limit.
+    </p>
+</div>
+
+            <div class="section-heading">
+                <h1>Smart Electricity Usage Advisor</h1>
+                <p id="currentDate"></p>
+            </div>
+
+            <div class="dashboard-cards">
+
+                <div class="card">
+                    <h3>Daily Consumption</h3>
+                    <h2 id="totalEnergy">0.00 kWh</h2>
+                </div>
+
+                <div class="card">
+                    <h3>Estimated Daily Bill</h3>
+                    <h2 id="totalBill">₹ 0.00</h2>
+                </div>
+
+                <div class="card">
+                    <h3>Estimated Monthly Bill</h3>
+                    <h2 id="monthlyBill">₹ 0.00</h2>
+                </div>
+
+                <div class="card">
+                    <h3>Active Appliances</h3>
+                    <h2><span id="activeAppliances">0</span> / <span id="totalAppliances">0</span></h2>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- Voice Assistant -->
+        <section class="section page" id="voice">
+
+            <div class="section-heading">
+                <h2>🎤 Voice Assistant</h2>
+                <label class="voice-auto">
+                    <input type="checkbox" id="voiceAuto"> Speak high-usage alerts
+                </label>
+            </div>
+
+            <div class="voice-panel">
+                <button type="button" id="micBtn" onclick="toggleMic()">🎤</button>
+                <div id="voiceText" class="voice-text">Tap the mic or type your question below.</div>
+            </div>
+
+            <!-- Typed question box -->
+            <form class="voice-input-row" id="textQuestionForm" onsubmit="submitTextQuestion(event)">
+                <input type="text" id="textQuestion" placeholder='Type a question, e.g. "What is my daily bill?"' autocomplete="off">
+                <button type="submit" id="askBtn">Ask</button>
+            </form>
+
+            <p class="voice-hint">Try: "What is the predicted usage?", "What is my daily bill?", "Are there any alerts?", "Give me some advice."</p>
+
+        </section>
+
+
+        <!-- Live Usage & Forecast -->
+        <section class="section page" id="live">
+
+            <div class="section-heading">
+                <h2>Live Usage &amp; Forecast</h2>
+                <span class="live-dot" id="liveStatus">Waiting for data</span>
+            </div>
+
+            <div class="dashboard-cards live-cards">
+                <div class="card">
+                    <h3>Current Load</h3>
+                    <h2 id="liveCurrent">-- kW</h2>
+                </div>
+                <div class="card">
+                    <h3>Predicted Next Hour</h3>
+                    <h2 id="livePredicted">-- kW</h2>
+                </div>
+                <div class="card">
+                    <h3>Recent Average</h3>
+                    <h2 id="liveAverage">-- kW</h2>
+                </div>
+            </div>
+
+            <div id="forecastAdvice"></div>
+
+            <h3 class="sub-heading">Last 20 readings (kW)</h3>
+            <div class="chart-container">
+                <div class="bar-chart" id="liveChart"></div>
+            </div>
+
+        </section>
+
+
+        <!-- Smart Advice -->
+        <section class="section page" id="advice">
+
+            <h2>Room-wise Consumption (kWh per day)</h2>
+            <div class="chart-container">
+                <div class="bar-chart" id="barChart"></div>
+            </div>
+
+            <h2 class="sub-heading">⚠ Alerts</h2>
+            <div id="alertList"></div>
+
+            <h2 class="sub-heading">💡 Smart Recommendations</h2>
+            <div id="recommendationList"></div>
+
+        </section>
+
+
+        <!-- Room Management -->
+        <section class="section page" id="rooms">
+
+            <div class="section-heading">
+                <h2>Room Overview</h2>
+                <button type="button" onclick="showRoomForm()">+ Add Room</button>
+            </div>
+
+            <div class="table-container">
+                <table class="room-table">
+                    <thead>
+                        <tr>
+                            <th>Room Name</th>
+                            <th>Category</th>
+                            <th>Consumption</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="roomTableBody"></tbody>
+                </table>
+            </div>
+
+            <div id="roomForm" class="form-container" style="display: none;">
+
+                <h3>Add New Room</h3>
+
+                <label for="roomName">Room Name</label>
+                <input type="text" id="roomName" placeholder="Eg: Classroom 102">
+
+                <label for="roomType">Room Type</label>
+                <select id="roomType">
+                    <option value="Classroom">Classroom</option>
+                    <option value="Laboratory">Laboratory</option>
+                    <option value="Hostel">Hostel</option>
+                </select>
+
+                <div class="form-buttons">
+                    <button type="button" onclick="addRoom()">Save Room</button>
+                    <button type="button" class="btn-secondary" onclick="hideRoomForm()">Cancel</button>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- Appliance Monitoring -->
+        <section class="section page" id="appliances">
+
+            <div class="section-heading">
+                <h2>Appliance Monitoring</h2>
+                <button type="button" onclick="showApplianceForm()">+ Add Appliance</button>
+            </div>
+
+            <div class="table-container">
+                <table class="room-table">
+                    <thead>
+                        <tr>
+                            <th>Appliance</th>
+                            <th>Room</th>
+                            <th>Power Rating</th>
+                            <th>Usage Hours</th>
+                            <th>Consumption</th>
+                            <th>Limit</th>
+                            <th>MD Penalty</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="applianceTableBody"></tbody>
+                </table>
+            </div>
+
+            <div id="applianceForm" class="form-container" style="display: none;">
+
+                <h3>Add New Appliance</h3>
+
+                <label for="applianceName">Appliance Name</label>
+                <input type="text" id="applianceName" placeholder="Eg: Fan, Light, AC">
+
+                <label for="applianceRoom">Select Room</label>
+                <select id="applianceRoom"></select>
+
+                <label for="appliancePower">Power Rating (Watts)</label>
+                <input type="number" id="appliancePower" placeholder="Eg: 75" min="1">
+
+                <label for="applianceHours">Usage Hours per Day</label>
+                <input type="number" id="applianceHours" placeholder="Eg: 8" min="0" max="24" step="0.5">
+                
+                <label for="applianceLimit">Daily Limit (kWh)</label>
+                <input type="number" id="applianceLimit" placeholder="Eg: 0.5" min="0.01" step="0.01">
+
+                <label for="applianceStatus">Appliance Status</label>
+                <select id="applianceStatus">
+                    <option value="ON">ON</option>
+                    <option value="OFF">OFF</option>
+                </select>
+
+                <div class="form-buttons">
+                    <button type="button" onclick="addAppliance()">Save Appliance</button>
+                    <button type="button" class="btn-secondary" onclick="hideApplianceForm()">Cancel</button>
+                </div>
+
+            </div>
+
+        </section>
+
+
+               <!-- Billing Info -->
+        <section class="section page" id="info">
+
+            <div class="bill-est">
+                <div class="bill-est-head">
+                    <h2>Estimated Electricity Bill</h2>
+                    <span class="bill-est-chip" id="estChip">--</span>
+                </div>
+
+                <div class="bill-est-body">
+                    <div class="bill-est-main">
+                        <span class="bill-est-label">Projected bill for this month</span>
+                        <span class="bill-est-amount" id="estProjected">₹ 0</span>
+                        <span class="bill-est-sub" id="estSub">--</span>
+                        <div class="bill-est-progress">
+                            <div class="bill-est-progress-text"><span id="estDay">--</span><span id="estPct">--</span></div>
+                            <div class="bill-est-bar"><div id="estBar" style="width:0%"></div></div>
+                        </div>
+                    </div>
+
+                    <div class="bill-est-side">
+                        <div class="bill-est-mini">
+                            <div><span>Consumed so far</span><strong id="estKwh">--</strong></div>
+                            <div><span>Amount so far</span><strong id="estSoFar">--</strong></div>
+                        </div>
+                        <div class="bill-est-rows">
+                            <div><span>Rate per unit</span><strong id="estRate">--</strong></div>
+                            <div><span>Average daily use</span><strong id="estDailyKwh">--</strong></div>
+                            <div><span>Average daily bill</span><strong id="estDailyBill">--</strong></div>
+                            <div><span>Projected units this month</span><strong id="estUnits">--</strong></div>
+                            <div class="bill-est-total"><span>Estimated total</span><strong id="estTotal">--</strong></div>
+                            <div><span>MD penalty (per day)</span><strong id="estPenalty">--</strong></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h2>Electricity Consumption Information</h2>
+
+            <p>Energy Consumption (kWh) = Power Rating (W) × Usage Hours ÷ 1000</p>
+            <p>Estimated Electricity Bill = (Total Energy Consumption × Electricity Rate) + MD Penalty</p>
+            <p>MD Penalty = (Consumption − Limit) × ₹12 per excess kWh, charged only when the limit is crossed.</p>
+            <p>Monthly Bill = Daily Bill × 30 days</p>
+            <p>Current sample electricity rate: ₹6 per kWh.</p>
+
+        </section>
+
+    </main>
+
+</div>
+<script>
+  function updateBackground() {
+    var page = window.location.hash;
+    var isDashboard = (page === '' || page === '#dashboard');
+    document.body.classList.toggle('dashboard-bg', isDashboard);
+  }
+  window.addEventListener('hashchange', updateBackground);
+  updateBackground();
+</script>
+</body>
+</html>
